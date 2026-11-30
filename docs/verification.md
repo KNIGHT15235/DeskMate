@@ -1,6 +1,191 @@
 # 验证说明
 
-本页按阶段保留 LikeCC 0.2.0 和 DeskMate 各轮实际结果。各阶段的“待确认”代表当时状态；最新提交前复审见首节，R8-A.1 及更早数字均为历史证据，不计作本次重跑。剩余人工项继续按用户要求暂缓。
+本页按阶段保留 LikeCC 0.2.0 和 DeskMate 各轮实际结果。各阶段的“待确认”代表当时状态；最新 R8-B.3 提交前安装复验见首节，R8-B/B.1/B.2 及更早数字均为历史证据，不计作本次重跑。剩余人工项继续按用户要求暂缓。
+
+## R8-B.3 提交前安装复验与版本固定边界（2026-11-30）
+
+用户已完成源码审查。269 个可提交文件与审查 ZIP 的清单及 SHA256 全部一致；main 与 origin/main 均为 R8-A 基线 `112d7b82609b579033593c60e7a92b2266f6869d`，无分叉、暂存内容或进行中的合并。源码审查包 SHA256 为 `6044b64f3105945385d57423dc0a23e451d2045ce3b382c967aae5c1a50fa0fb`。本轮相对已审查版本只补充六份交接文档，没有改动生产代码、测试、锁或构建脚本。
+
+用户确认旧预览产物未对外分发，并明确批准当前 Setup 在新的主机专用目录执行首次安装、fake client 检查、同版本重装及卸载。实际 Setup SHA256 为 `a45049e6ca719183f103b0bf4f49ed3f0681aac85005ff3f4281d1bd894b27cc`，46,373,484 字节。首次安装和重装均退出 0，413 个安装文件逐项匹配 bundle；快捷方式、当前用户卸载登记、缺 Provider 引导及原生 Windows 插件下的离线启动/恢复检查通过。重装前后 **15/15** 文件哈希一致；卸载前后 **18/18** 一致，SQLite integrity_check 均为 ok（含调度锁库），原任务、记忆、通知和会话 ID 保留，没有重复任务。卸载退出 0，程序/安装登记/快捷方式移除，工作区、虚构配置、偏好、日志、成果及安装目录内人为加入的用户文件保留。
+
+测试根为 `%LOCALAPPDATA%\DeskMate-Install-Probe\R8B3-20261130-precommit`，程序子目录 `程序 with spaces` 与 `data` 分离。原始安装日志、逐文件哈希、SQLite 和 ID 记录在忽略目录 `.r1-verification/r8b3/precommit-lifecycle/`。此前 B.1 的安装证据仍绑定旧 `60918936…`；本轮新证据绑定 `a45049e6…`，两者不混用。主机专用目录测试不等于干净虚拟机或人工桌面验收。
+
+本次 Windows 全量离线回归 **1040 passed、6 skipped**，SubAgent **90/90**；227 个 Python 文件编译、帮助及离线通知演示全部退出 0。WSL 本次启动返回 HCS_E_HYPERV_NOT_INSTALLED，未执行测试、未修改系统虚拟化配置。重新核对 B.2 历史 WSL **1046 passed、SubAgent 90/90** 报告，其 227 个 Python 文件与当前源码完全匹配；这仍是历史证据，不是本次重跑。首轮沙箱账户运行 **20 failed、1020 passed、6 skipped**：19 项显式 Git dubious ownership 错误，另 1 项为 worktree 创建失败后会话未建立的断言；正常用户首轮仍为 **2 failed、1038 passed、6 skipped**；进一步定位宿主注入的空 Git 配置值在 Windows 环境恢复后丢失，使 fixture 的 git init 失败。一次性子进程定向复现恢复空值后 Git 失败，隔离 GIT_CONFIG_COUNT 后通过。已清理并记录该轮产生的 19 个临时 worktree/分支，main、源码与暂存区未变。最终 runner 使用仓库外临时 CWD，并仅对测试子进程设置 GIT_CONFIG_COUNT=0，完整回归通过。两份失败报告保留，没有修改测试、时限、跳过条件或全局 Git 配置。
+
+本节记录的是**提交前完成的检查**。用户已授权一次正常提交与 main 快进推送；提交后必须从干净工作区重建，再对新 SHA256 的 Setup 单独授权和复验。最终源码 SHA、remote 核验、source_dirty=false、EXE/ZIP/Setup 哈希及第二轮生命周期结果写入被 Git 忽略的 `dist/DeskMate-0.8.0-preview.1-delivery.json` 和 `.md`，不为了补写二进制哈希再改变源码提交。没有该清单及匹配哈希时，不能用本节推断最终重建包已通过安装复验。
+
+跨版本升级、Windows 11/干净虚拟机、人工桌面/托盘、缩放/多屏、真实 Provider 记忆、R5 真实拒绝、R4 实网取消/重定向、许可证再分发及未签名分发限制继续待验收。只固定预览候选，不创建正式 Release，不上传安装程序。
+
+本次命令（Windows 原始输出为 `.r1-verification/r8-win-r8b3-isolated-*`，WSL 启动失败记录为 `.r1-verification/r8b3/wsl-unavailable.json`）：
+
+```powershell
+& 'C:\Users\28436\.conda\envs\deskmate-win\python.exe' -s -B -X utf8 .r1-verification/r8b3/run-isolated.py 'D:\ldj\03\DeskMate-Standalone' win-r8b3-isolated
+# 本次仅尝试启动，WSL2 在测试运行前失败：
+wsl.exe -d Ubuntu-24.04 --cd /mnt/d/ldj/03/DeskMate-Standalone -- /home/ldj/anaconda3/envs/cc/bin/python -s -B -X utf8 .r1-verification/r8b3/run-isolated.py /mnt/d/ldj/03/DeskMate-Standalone wsl-r8b3-final
+```
+
+Windows JUnit 用时 173.574s；WSL 本次未运行，B.2 历史 JUnit 用时 427.756s；GUI 使用 offscreen，原生 windows 插件的安装专项另存生命周期目录，均不等于人工视觉验收。R8-B/B.1/B.2 的数字继续作为历史记录保留。
+
+## R8-B.2：最终提交前复审（2026-11-26）
+
+### 源码、发现及最小修复
+
+独立仓库 main，HEAD `112d7b82609b579033593c60e7a92b2266f6869d`。核对全部 tracked/untracked 后复审构建/安装脚本、冻结资源、首次工作区、Provider 引导、数据隔离、日志、关闭与 CLI/TUI 边界。既有 R8-B/B.1 修改保留，未暂存、提交、推送或创建 Release。详细发现见 [提交前复审报告](deskmate-precommit-review.md)。
+
+发现 **P1：设置页 Provider 示例不能按说明读取环境变量**。`api_key: ${OPENAI_API_KEY}` 在现有 Provider 配置中不是插值语法，真实加载器会返回字面值。先加入 `test_settings_provider_example_resolves_environment_key`：从真实窗口取 YAML，写入临时配置，调用实际 load_config/resolve_api_key。修复前 **1 failed / 18.21s**，结果确为 `${OPENAI_API_KEY}`；只把界面示例改为 `api_key: ""` 并说明 OPENAI_API_KEY 后，同一测试 **1 passed / 19.78s**。无真实凭据/网络调用，没有修改配置内核。
+
+P2 文档修正：target-spec 的“R8-B 未开始”改为实际状态；README 补 Setup 使用入口；README/安装说明明确 EXE/Setup 仅交付桌面，源码 CLI/TUI 保留，未虚构冻结终端兼容。原权限、Agent Loop、Runtime、SessionService、SQLite 和依赖锁未改变。
+
+### 本次完整离线回归
+
+使用既有隔离 runner（本机忽略目录），Python 源码清单为 227 文件；两平台规范化清单相同并与本次最终源码匹配。GUI 自动化使用 offscreen；各辅助命令使用隔离 CWD、fake 数据及现有离线测试。
+
+```powershell
+# 原 runner 设置 UTF-8、PYTHONPATH、QT_QPA_PLATFORM=offscreen、独立 CWD/basetemp。
+& 'C:\Users\28436\.conda\envs\deskmate-win\python.exe' -s -B -X utf8 .r1-verification/r8_run.py 'D:\ldj\03\DeskMate-Standalone' win-r8b2-final
+wsl.exe -d Ubuntu-24.04 --cd /mnt/d/ldj/03/DeskMate-Standalone -- /home/ldj/anaconda3/envs/cc/bin/python -s -B -X utf8 .r1-verification/r8_run.py /mnt/d/ldj/03/DeskMate-Standalone wsl-r8b2-final
+# 原测试单独复查三次，未改 timeout=20：
+python -s -B -X utf8 -m pytest tests/test_session_service.py::test_offline_demo_runs_when_all_textual_imports_are_blocked -q -p no:cacheprovider
+# Windows 单独完整重跑：
+& 'C:\Users\28436\.conda\envs\deskmate-win\python.exe' -s -B -X utf8 .r1-verification/r8_run.py 'D:\ldj\03\DeskMate-Standalone' win-r8b2-serial
+```
+
+| 本次运行 | 实际结果 |
+| --- | --- |
+| Windows 首轮（与 WSL 全量并行） | **1 failed、1039 passed、6 skipped、5 warnings / 434.25s**；既有禁止 Textual 导入的离线演示子进程超过 20 秒 |
+| 同一超时用例定向复查 | **连续三次通过**，各次 pytest 总时间 30.27s、25.06s、27.79s（包含父进程收集/启动，不等于子进程时限）；原 timeout=20、断言及跳过条件均未改变 |
+| Windows 单独全量最终结果 | **1040 passed、6 skipped、6 warnings / 359.74s** |
+| WSL 全量 | **1046 passed、0 skipped、6 warnings / 427.84s** |
+| 既有 SubAgent 测试程序 | 两平台各 **90/90**；是测试套件结果，不代表启动新的协作代理 |
+| 编译与入口 | 两平台各 227 个 Python 文件编译通过；CLI/桌面/通知帮助、通知离线准备/推进均退出 0 |
+| 依赖 | 构建环境 uv pip check：60 packages 兼容；uv lock --check --offline：58 packages，不修改运行锁或现有 SDK |
+
+首轮超时保留为 **P2 观察项**，不能仅由随后通过就认定根因是负载、事件循环或线程。没有放宽测试、增加跳过或把它混成历史 6 秒 GUI 启动问题。6 条 Qt 激活弃用警告仍是已知观察项。
+
+### 历史证据复核与产物口径
+
+重新解析 R8-B/B.1 的 JUnit、构建/运行报告及安装 JSON：旧 Windows 1037 passed/6 skipped、WSL 1043 passed、B.1 两平台各 22 passed 均与实际文件吻合。15 文件重装前后、18 文件卸载前后清单与 SHA256 完全一致；当前保留的 18 个测试文件逐一匹配卸载后记录。原独立版 offscreen/windows 的 create/reopen 均有通过记录。复核摘要为 `.r1-verification/r8b2-historical-evidence.json`，这些不是本次重新安装的结果。
+
+本次界面修复使生产源码变化，故重新构建 onedir/ZIP/Setup 并验证新 EXE，结果与新哈希见 [交付记录](deskmate-release.md) 的 B.2 节。B.1 的安装/重装/卸载仍绑定原 Setup SHA256 `60918936e60a12c60890442194b777cdf3e92a8a3f70dd2f4bd6bb7c543cd010`；本轮没有再次修改系统安装登记，不能将旧安装证据归给新 Setup。旧 EXE/ZIP/Setup 及校验文件保存在已忽略的 `r8b2-previous-artifacts` 目录。
+
+本次源码审查包使用当前工作区完整源码，包括 23 个非忽略的 untracked 文件；生成方法、排除边界及交接位置见 [复审报告](deskmate-precommit-review.md)。跨版本升级、Windows 11/干净 VM、真实托盘与人工桌面、缩放/多屏、真实 Provider 记忆、R5 真实拒绝、R4 实网取消/重定向、许可证复核和未签名分发仍待验收。
+
+## R8-B.1：安装包构建与隔离安装生命周期（2026-11-25）
+
+### 范围、授权与环境
+
+仅操作 `D:\ldj\03\DeskMate-Standalone`，main，HEAD `112d7b82609b579033593c60e7a92b2266f6869d`。开始时已有未暂存/未跟踪的 R8-B 修改，未重置；结束仍不暂存、不提交、不推送、不创建 Release。Windows 10 Home China 22H2/19045，Conda deskmate-win Python 3.12.7，PySide6 6.8.3，构建环境 PyInstaller 6.22.3；无运行依赖升级。
+
+Windows Sandbox 不可用；发现的 VMware Windows10 虚拟机未运行，用户确认不是专用测试机，故未启动或改动它。用户先明确批准官方 Inno 7.1.1 的当前用户安装，再单独批准专用目录的 DeskMate 首次安装、重装和卸载。预检查没有现有 DeskMate 卸载登记/默认安装/偏好目录或同名快捷方式。此回退不是虚拟机或专用 Windows 账户隔离，不能称为干净系统验证。
+
+### 安装脚本复审与实际编译
+
+`.iss` 使用最低权限、独立程序目录、完整 onedir 载荷；快捷方式不传隐式工作区；安装完成启动默认关闭。没有 InstallDelete/UninstallDelete/Registry/Code 数据操作段、数据库清理、工作区迁移或自动模型调用。bundle 审计通过：413 文件、139,069,306 字节，无个人配置/会话/日志/密钥/验收产物，既有 `_internal`、Qt 插件、DLL、Agent/Skill Markdown/动态资源完整。
+
+官方编译器下载来自 [Inno 下载页](https://jrsoftware.org/inno-setup/downloads)链接的 [7.1.1 x64 资产](https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe)，Authenticode Valid / Pyrsys B.V.，SHA256 `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`。下载的 PowerShell TLS EOF 和 curl 续传记录不算构建失败；未关闭 TLS 校验。安装目录 `C:\Users\28436\AppData\Local\Programs\Inno Setup 7`，`/CURRENTUSER`，日志证实无管理员模式/HKCU；无快捷方式、关联、PATH 或 Python 改动。
+
+原构建脚本误用 ISCC.exe PE ProductVersion（实际 `0.0.0.0`），首次报 `Expected Inno Setup 7.1.1; found 0.0.0.0`。最小修改为调用 `--version` 并严格要求返回 `7.1.1`。`.iss` 和业务代码未修改。命令：
+
+```powershell
+& scripts\build_installer.ps1 -IsccPath "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
+```
+
+成功编译 **49.547s**、没有编译器警告。Setup `dist/DeskMate-Setup-0.8.0-preview.1.exe`，**46,372,966 字节**，SHA256 `60918936e60a12c60890442194b777cdf3e92a8a3f70dd2f4bd6bb7c543cd010`，签名 **NotSigned**。有效 GUI PE/安装数据 overlay、版本属性以及后续实际安装均已核对。输出文件与完整 ISCC 参数见 [交付记录](deskmate-release.md)。
+
+### 首次安装、同版本重装与卸载
+
+测试根 `C:\Users\28436\AppData\Local\DeskMate-Install-Probe\R8B1-20261125`；程序为 `程序 with spaces`，数据为 `data`。首次安装与重装使用同一 Setup 的 `/VERYSILENT /SUPPRESSMSGBOXES /SP- /NORESTART /TASKS=desktopicon /DIR="<程序目录>" /LOG="<阶段日志>"`。卸载前核对目标绝对路径、非链接目录、注册表 InstallLocation/UninstallString，执行本次安装的 `unins000.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="<阶段日志>"`，没有额外递归删除。
+
+| 本次实测 | 结果 |
+| --- | --- |
+| 首次安装 | 退出 0、非管理员/HKCU；413 个程序文件全部匹配原 bundle；安装器没有自动启动程序 |
+| 两处快捷方式与卸载条目 | 当前用户开始菜单和 `D:\Desktop\DeskMate.lnk` 的 target/working directory/空参数正确；版本 `0.8.0-preview.1` 与卸载目录正确。只验证结构及目标 EXE，未宣称人工点击通过 |
+| 原生安装后程序 | 直接启动安装的 EXE，纯 Windows PATH、隔离 HOME/AppData/TEMP、windows Qt 插件；模块/Python DLL 在安装目录内；正常工作区选择/缺 Provider/离线演示、五页、权限允许/拒绝、真实回读与成果预览、SQLite 和关闭均通过 |
+| 同版本重装 | 退出 0；运行应用前 15 文件逐一 SHA256 相等，无增删。重启恢复原 ID，任务 1、记忆 1、通知 3，无重复任务 |
+| 跨版本升级 | **未执行**：缺另一个可验证安装版本，不把相同版本重装算作升级 |
+| 卸载 | 退出 0；程序/卸载器、两处快捷方式、卸载登记消失；18 文件逐一 SHA256 相等，无增删，SQLite integrity=ok |
+| 额外文件与真实数据 | 安装目录中的用户 canary 保留，说明没有清空整个目录。真实 `%LOCALAPPDATA%\DeskMate` 与默认程序目录在测试前后均不存在；真实工作区/API Key 未参与测试 |
+
+数据包含提醒任务、confirmed/revision 2 的“虚构偏好：周报先列行动项”、提醒及权限通知、原会话、Markdown 成果、占位配置、隔离偏好和日志。完整 ID/内容摘要/数据库与成果 SHA256 保存在 `r8b1-data-evidence.json` 和交付记录。重启产生新的空会话，故卸载前按实际关闭后的状态重新采集 18 文件基线，不把应用写入混作安装器行为。
+
+`scripts/verify_windows_installation.py` 直接检查已安装程序，无安装/删除功能；create 只接受不存在的新目录，snapshot/compare 只接受自身标记目录，SQLite 以 immutable/read-only 打开，报告必须写在证据根之外。实际顺序为 `create` → 安装器重装 → `compare --baseline r8b1-installed-create.json` → `reopen` → `snapshot` → 卸载 → `compare --baseline r8b1-before-uninstall.json`，每次都显式传 `--data-root`、`--report`，运行阶段另传 `--program`。
+
+### 本次相关回归与证据
+
+```powershell
+$env:PYTHONUTF8='1'; $env:PYTHONDONTWRITEBYTECODE='1'; $env:QT_QPA_PLATFORM='offscreen'
+& 'C:\Users\28436\.conda\envs\deskmate-win\python.exe' -s -B -m pytest tests/test_desktop_paths.py tests/test_desktop_startup.py tests/test_desktop_distribution.py tests/test_windows_installation_evidence.py -q -ra -p no:cacheprovider --basetemp=.r1-verification/r8b1-win-targeted-temp --junitxml=.r1-verification/r8b1-win-targeted.xml
+wsl.exe -d Ubuntu-24.04 --cd /mnt/d/ldj/03/DeskMate-Standalone -- env PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=offscreen /home/ldj/anaconda3/envs/cc/bin/python -s -B -m pytest tests/test_desktop_paths.py tests/test_desktop_startup.py tests/test_desktop_distribution.py tests/test_windows_installation_evidence.py -q -ra -p no:cacheprovider --basetemp=/tmp/deskmate-r8b1-wsl-targeted --junitxml=.r1-verification/r8b1-wsl-targeted.xml
+```
+
+Windows **22 passed / 40.19s**，WSL **22 passed / 23.23s**。新增两项验证工具测试先单独执行 **2 passed / 0.48s**，检查拒绝原有用户目录、只读 SQLite 证据，以及能发现新增/删除/篡改文件；之后包含在上述 22 项中，不能相加算成 24 个不同测试。
+
+本次修改只涉及构建脚本版本查询和安装证据工具/测试/文档，没有窗口生命周期、业务代码或冻结载荷变化，故按影响范围执行相关回归。Windows **1037 passed/6 skipped**、WSL **1043 passed**、双平台 SubAgent **各 90/90** 均为下节 R8-B 历史结果，没有在 R8-B.1 重跑全量或 SubAgent。
+
+最终另完成 227 个 Python 文件 AST 语法检查、两个 PowerShell 构建脚本解析、180 项冻结输入逐一哈希核对、413 个 ZIP/bundle 文件逐一核对和 ZIP CRC 检查；Git diff --check 通过，main/HEAD 不变、暂存区为空。主机复核无 DeskMate 进程或卸载登记残留；Inno 编译器按授权保留。证据为 `r8b1-final-audit.json`、`r8b1-final-host.json`，候选 Setup 的独立构建凭据另存 `dist/DeskMate-Setup-0.8.0-preview.1-build.json`。
+
+本地已忽略证据：`.r1-verification/r8b1-inno-{download.json,install.log}`、`r8b1-setup-build-initial.log`、`r8b1-setup-build.log`、`r8b1-setup-artifact.json`、`r8b1-first-install.{json,log}`、`r8b1-installed-files.json`、`r8b1-installed-create.json`、`r8b1-reinstall.{json,log}`、`r8b1-after-reinstall.json`、`r8b1-installed-reopen.json`、`r8b1-before-uninstall.json`、`r8b1-uninstall.{json,log}`、`r8b1-after-uninstall.json`、`r8b1-data-evidence.json`、`r8b1-{win,wsl}-targeted.{log,xml}`。这些数据和编译器下载不打入 Setup。
+
+候选包可以进入源码/交付复审，不能宣称正式稳定版验收完成。未完成：跨版本升级、向导/快捷方式人工操作、桌面视觉、原生托盘与通知、125%/150%/多显示器、真实 Provider 记忆、R5 真实拒绝写入、R4 实网取消/重定向、Windows 11/干净 VM、许可证复核及未签名分发限制。历史 Qt 弃用/6 秒启动观察也未在本轮虚构修复。
+
+## R8-B：Windows 冻结分发与工程收尾（2026-11-25）
+
+### 基线、环境和范围
+
+独立仓库 `D:\ldj\03\DeskMate-Standalone`，main，HEAD `112d7b82609b579033593c60e7a92b2266f6869d`，开始时工作区干净。本轮不暂存、提交、推送或创建 Release，旧仓库没有修改。桌面预览 `0.8.0-preview.1` / Windows `0.8.0.1` 与 Python 包 `likecc 0.2.0` 分开。
+
+Windows 10 19045 / Conda deskmate-win：Python 3.12.7、PySide6 6.8.3、SQLite 3.54.1。WSL Ubuntu-24.04 / cc：Python 3.11.16、PySide6 6.8.3、SQLite 3.53.4。构建使用原生 Windows 的独立 `.venv-r8-build`、uv 0.11.8、PyInstaller 6.22.3 和构建专用哈希锁；`uv.lock`、pyproject 和原 Conda 运行依赖未升级。
+
+B0 新增冻结版工作区选择、原子偏好保存、每用户日志和配置指引，源码默认/显式 `--work-dir` 原语义保留。B1 新增 spec、版本/资源/许可证准备、真实 EXE 诊断及外部运行审计。B2 完成 Inno 7.1.1 脚本，但本机无编译器；PATH 也未找到 NSIS/WiX，标准目录/安装记录检查未找到可用 Inno。B3 完成相关回归、双平台检查及文档。安装包与真实安装验收仍未完成。
+
+Agent Loop、Runtime、SessionService、权限策略、SQLite 调度/记忆/通知核心均无变更。控制器只调整配置错误提示；应用增加可选的最近工作区记录，不改变退出资源所有权。离线探针复用真实控制器、工具、SQLite 和正常入口，只注入 fake client；未调用真实/计费 Provider。
+
+### 实际失败与修正
+
+| 观察 | 证据与处理 |
+| --- | --- |
+| B0 初轮 1 failed、68 passed | 子解释器中文输出解码不一致，出现 UnicodeDecodeError/缺失 stderr；按既有回归 runner 设置 PYTHONUTF8=1 后，原用例及新增日志检查共 70 通过。没有删断言或更改产品编码逻辑 |
+| 首个 EXE 不依赖 Conda PATH 时启动失败 | `r8b-bundle-initial.log` 和隔离 desktop.log 的 ImportError；构建日志明确缺 ffi.dll/sqlite3.dll。spec 补充所选解释器的两项原生依赖及哈希审计，后续实际 EXE 通过 |
+| 探针开发时两次超时 | fake client 把 system-reminder 当成新用户输入、以及尚未刷新就点击第二次发送。分别修正 fake 输入分界和等待按钮就绪；不改变产品执行逻辑或既有测试时限 |
+| WSL 首次全量 1 failed、1042 passed、6 warnings，204.99s | 新探针等待 memory_confirm 的最后回执超时；其等待会处理 Qt 事件，UI 详情查询可覆盖 last-command。改用与原控制器测试相同的等待方式，在读取回执时不泵 Qt，其他窗口等待仍正常处理事件。原 15 秒/子进程 60 秒门限不变 |
+| 同步风险的证据边界 | 原等待方式额外单独运行一次未复现。受控注入 UI memory_view 时，确认回执 accepted=true、记忆 confirmed/revision=2，但随后查询覆盖 last-command，旧辅助器仍超时；`r8b-receipt-repro.json`、`r8b-receipt-controlled.log` 保留。该实验验证同步风险，不声称还原了原失败的每个线程时序，也不当成历史 6 秒启动波动的根因 |
+
+完整旧失败日志、修复后的专项及最终全量分别保留，没有用专项通过覆盖旧全量结果。Qt setActiveWindow 的弃用警告继续保留，本轮未采用曾导致焦点回归的替代方案；历史偶发 6 秒启动超时仍为观察项。
+
+### 本轮自动化结果
+
+| 检查 | 实际结果 | 忽略目录证据 |
+| --- | --- | --- |
+| B0 定向（路径、入口、生命周期、控制器、UX） | 70 passed，1 条已有 Qt 警告，62.86s | `r8b0-tests-final.log/xml` |
+| 新路径与选择器最终专项 | 18 passed，20.20s | `r8b-startup-final.log/xml` |
+| 源码工程探针 Windows | 2 passed，32.95s（同步修复前；修复后的最终全量另列） | `r8b-diagnostic-test.log/xml` |
+| WSL 同步修复定向 | 2 passed，24.94s | `r8b-wsl-diagnostic-green.log/xml` |
+| WSL 最终完整离线回归 | 1043 passed，0 skipped，6 条已有警告，244.67s | `r8-wsl-r8b-verified-full.log/xml` |
+| Windows 最终完整离线回归 | 1037 passed，6 skipped，6 条已有警告，305.52s | `r8-win-r8b-verified-full.log/xml` |
+| 独立 SubAgent | 两平台各 90/90，退出 0 | 两平台 `r8-*-r8b-verified-subagent.log` |
+| Python AST/内存编译与帮助入口 | 两平台各 225 文件及 CLI/桌面/通知演示帮助、离线准备和推进时钟均退出 0 | 两平台 manifest/summary 及各子命令日志 |
+| 依赖 | Windows uv pip check（61 包）通过，WSL pip check 无损坏依赖，构建环境 uv pip check（60 包）通过；指定 3.12.7 的 uv lock --check --offline 解析 58 包通过 | 本轮实际命令、`r8b-build-final.log` |
+| 打包程序专项 | 最终真实 EXE 的 offscreen 与 windows 插件两套 create/reopen 进程通过，413 个 ZIP 文件逐项匹配；180 个构建输入与当前工作区匹配 | `r8b-bundle-delivery-{offscreen,windows}.json/log`、`r8b-delivery-audit.json` |
+| 安装器 | 两个 PowerShell 脚本解析无错误；实际构建入口因找不到 Inno 7.1.1 明确停止，没有 Setup | 本轮工具检查输出 |
+
+Windows 六项跳过沿用原平台条件：五项 POSIX 进程组契约、一项缺合适系统文件的旧符号链接测试；未新增 skip/xfail 或提高旧测试等待上限。两平台六条警告均来自原 Qt 激活接口。
+
+完整回归在隔离 CWD 下使用 fake client、Qt offscreen 和原有测试约束。WSL 和 Windows 的完整套件顺次运行，测试不共用 SQLite。最终 runner 继续使用既有隔离方式，并把 packaging/entry.py 纳入编译检查：
+
+```powershell
+wsl.exe -d Ubuntu-24.04 --cd /mnt/d/ldj/03/DeskMate-Standalone -- /home/ldj/anaconda3/envs/cc/bin/python -s -B -X utf8 .r1-verification/r8_run.py /mnt/d/ldj/03/DeskMate-Standalone wsl-r8b-verified
+& C:\Users\28436\.conda\envs\deskmate-win\python.exe -s -B -X utf8 .r1-verification/r8_run.py D:/ldj/03/DeskMate-Standalone win-r8b-verified
+```
+
+其中完整命令为 `python -s -B -X utf8 -m pytest -q -ra -p no:cacheprovider` 加显式配置/rootdir、隔离 basetemp 和 junitxml；独立检查为同解释器运行 `tests/verify_subagent.py`。WSL 服务在普通沙箱返回 E_ACCESSDENIED，之后通过授权的主机调用运行，未把无法连接那次当成测试结果。
+
+### EXE 与人工/安装边界
+
+专项把整个 bundle 复制到非源码临时目录，程序/工作区路径含中文和空格，PATH 只保留 Windows 基础目录，HOME/AppData/TEMP 隔离，不继承 Python/Conda/Qt/代理/凭据环境。检查真实 EXE 的 Python DLL、Qt、CA、内置 Agent/Skill 文件及动态导入；五页、默认工作区选择、普通 --demo 入口、缺配置提示、允许/拒绝、Markdown 写入/回读/只读预览、任务/记忆/通知 SQLite、重启恢复及资源退出。网络 guard 无外部连接，程序目录与启动 CWD 没有落入工作区数据。
+
+原生 windows 插件检查确实创建并操作 Qt 窗口，但不算新的人工视觉通过。没有补做用户此前暂缓的八项可见验收、原生托盘/通知、100/125/150% 系统缩放、多屏、真实 Provider 记忆质量、真实拒绝写入和实网取消/重定向。没有实际 Setup，也没有首次/重复安装、跨版本升级或卸载保留数据的结果。
+
+完整产物路径、体积、SHA256、警告和构建命令见 [交付记录](deskmate-release.md)；后续门槛见 [发布清单](deskmate-release-checklist.md)。目前可交付独立预览程序供下一轮复审，不能宣布安装发行版或正式产品验收完成。
 
 ## R8-A 提交前代码复审与版本固定（2026-11-25）
 

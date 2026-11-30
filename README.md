@@ -1,20 +1,24 @@
 # DeskMate（桌伴）
 
-R8-A 已把桌面入口整理为**对话、任务、记忆、通知、设置**五个页面，支持简明任务列表、来源摘要、通知筛选及 Markdown 成果只读预览。权限确认与原业务核心保持，Windows 安装包属于尚未开始的 R8-B。[当前桌面指南与离线验收](docs/deskmate-ux-guide.md) · [本轮验证记录](docs/verification.md)。
-
 DeskMate（桌伴）是一个 Python 桌面助手实验项目，支持资料整理、个人提醒、持久任务、执行历史、可管理的工作区记忆及事件驱动通知，并保留终端编程助手入口。通知中心支持继续处理、稍后提醒和免打扰。
 
-项目从 [LikeCC](https://github.com/KNIGHT15235/likecc) 0.2.0 演进而来，保留原 MIT 许可证和完整开发历史：[初始基线](https://github.com/KNIGHT15235/likecc/commit/4a9b77d281646385bf48fd85b8a03c4d28bbee23)、[R4 基线](https://github.com/KNIGHT15235/likecc/commit/0d76f22d729c781bf4a6f584b0f16f8ab0d73f4a)。当前独立仓库为 [KNIGHT15235/DeskMate](https://github.com/KNIGHT15235/DeskMate)，默认开发分支为 `main`；历史文档中的原仓库固定提交链接继续保留。
+桌面以**对话、任务、记忆、通知、设置**五页组织操作：输入需求后查看过程与 Markdown 成果，保存提醒时核对时间和范围，保存偏好前明确确认。涉及写入的操作继续经过原权限流程；查看通知或成果不会自动批准或重做任务。
 
-R1/R2 已建立共享运行时、统一执行内核与会话服务。R3/R3.1 增加 Qt 桌面、后台生命周期和异常收尾。R4 的桌面资料模式可读取明确给出的公网网页与工作区文本，生成带工具来源记录的 Markdown 并回读校验。离线验证与真实验收状态见[资料模式](docs/deskmate-affairs.md)。Python 包、原 CLI 和 `.likecc` 数据路径沿用原名，后续进度见[路线图](docs/deskmate-roadmap.md)与[学习记录](docs/deskmate-learning.md)。
+## Windows 预览版快速开始
 
-R5 增加一次性提醒、每周资料任务、SQLite 执行历史及中断恢复。桌面先预览时间/时区和操作范围，确认后保存；到期执行沿用原权限链。Windows 提醒、真实 DeepSeek 排队/批准写入/回读及重启主流程已验收；真实拒绝写入因操作取消后用户跳过补做而未完成。支持范围与覆盖边界见[任务与调度](docs/deskmate-schedules.md)及[验证记录](docs/verification.md)。
+本地已构建 `0.8.0-preview.1` 的 Windows x64 独立版和 Setup 安装包，验证主机为 Windows 10 22H2（19045）。它包含 Python 与 PySide6，使用时无需安装 Conda。R8-B.1 与 B.3 已分别核验对应 Setup 的首次安装、同版本重装、卸载及测试数据保留；源码预提交复审已完成。当前是未签名的预览候选，没有公开 Release。最终重建产物的源码 SHA、文件哈希和独立安装记录以随包 `DeskMate-0.8.0-preview.1-delivery.json` 为准。跨版本升级、Windows 11/干净虚拟机和剩余人工桌面项目仍待验收。
 
-本项目为独立学习实践，与 Anthropic 无官方关联，也不声称复现 Claude Code 的完整内部实现。
+1. 使用本地 `DeskMate-Setup-0.8.0-preview.1.exe` 安装到专用程序目录；也可将独立版 ZIP 完整解压，保留 `DeskMate.exe` 旁的 `_internal`，然后启动 EXE。
+2. 选择或创建个人工作区；想先试用可点击“离线演示（不连接模型）”。演示只使用临时文件和 fake client。
+3. 使用真实模型前，在设置页查看配置引导，把公开配置模板复制到工作区 `.likecc/config.yaml`，填写服务地址和模型。配置文件修改后重新打开工作区；新设置的环境变量需先退出应用，再从已设置变量的终端启动。
 
-R6 增加需用户确认的偏好、项目事实与事务关联，按当前请求本地召回并展示来源，支持修改和删除。不同工作区及定时任务保持隔离；历史不会因恢复而重做工具或重新保存记忆。[使用说明与一遍走完的离线桌面清单](docs/deskmate-memory.md)。
+任务、记忆和会话保存在所选工作区的 `.likecc` 下，成果保存在工作区中；最近工作区和轮转日志位于 `%LOCALAPPDATA%\DeskMate`。程序升级不迁移这些数据。应用完全退出后不会继续到期唤醒任务。对话草稿只在本次应用运行中保持。
 
-R7 将到期、权限/问答、完成、失败和中断事件保存为关联具体执行的通知，支持持久延后、跨午夜免打扰及重复事件去重。查看通知不批准权限；关闭提醒、取消本次执行和停止周期分别处理。七条 Windows 可见主流程与双平台离线回归已有记录，真实 Provider 的 R7 验收仍未开展。[通知使用说明、离线演示与可见桌面清单](docs/deskmate-notifications.md)。
+Windows EXE/Setup 只提供桌面入口，不安装 `likecc` CLI/TUI 命令，也不把 `DeskMate.exe -p` 作为终端接口。需要 CLI/TUI 时使用下方源码安装方式；其入口及执行内核继续保留。
+
+[安装、配置与卸载说明](docs/deskmate-installation.md) · [本地构建及产物记录](docs/deskmate-release.md) · [发布前清单](docs/deskmate-release-checklist.md) · [桌面使用指南](docs/deskmate-ux-guide.md) · [实际验证记录](docs/verification.md)。
+
+项目从 [LikeCC](https://github.com/KNIGHT15235/likecc) 0.2.0 演进而来，保留 MIT 许可证与历史，Python 内部包、CLI 及 `.likecc` 数据路径沿用原名。当前独立仓库为 [KNIGHT15235/DeskMate](https://github.com/KNIGHT15235/DeskMate)，默认分支为 `main`；各轮实现与覆盖边界见[路线图](docs/deskmate-roadmap.md)及[学习记录](docs/deskmate-learning.md)。本项目为独立学习实践，与 Anthropic 无官方关联。
 
 ## 能力
 
@@ -29,7 +33,7 @@ R7 将到期、权限/问答、完成、失败和中断事件保存为关联具�
 | 协作与隔离 | 团队任务和消息、Git Worktree 工作目录隔离 |
 | 权限 | 权限模式、显式规则、文件路径检查；子 Agent 权限不超过父 Agent |
 
-## 安装
+## 从源码安装
 
 需要 Python 3.11 或更高版本、uv；使用 Worktree 时还需要 Git。Bash 工具使用系统 Shell，WSL/Linux 通常为 `/bin/sh`，Windows 原生为 `cmd.exe`。命令须采用所在系统的语法。克隆仓库并安装锁定依赖：
 

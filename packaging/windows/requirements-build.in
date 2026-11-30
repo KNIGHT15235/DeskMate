@@ -1,0 +1,4 @@
+# Frozen tooling only; runtime requirements remain in uv.lock.
+pyinstaller==6.22.3
+# Shared with uv.lock; adding build tools must not upgrade it.
+packaging==26.2

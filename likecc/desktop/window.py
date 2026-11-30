@@ -116,6 +116,18 @@ class ChatWindow(QMainWindow):
         config_buttons.addWidget(self.open_button)
         config_buttons.addWidget(self.demo_button)
         settings.addLayout(config_buttons)
+        guidance = QPlainTextEdit()
+        guidance.setReadOnly(True)
+        guidance.setPlainText("在工作区 .likecc/config.yaml 中配置 Provider，然后重新打开工作区。\n"
+            "将 api_key 保持为空字符串，通过 OPENAI_API_KEY 环境变量提供密钥，请勿写进公开文件。\n\n"
+            "providers:\n  - name: my-provider\n    protocol: openai-compat\n"
+            "    base_url: https://YOUR_PROVIDER/v1\n    model: YOUR_MODEL\n"
+            "    api_key: \"\"\n\n"
+            "也兼容用户目录 ~/.likecc/config.yaml。不同工作区可以使用不同配置。\n"
+            "尚未配置时，可点击离线演示体验界面与权限交互。")
+        guidance.setMinimumHeight(180)
+        self.configuration_help = Disclosure("首次使用：配置模型与 API Key", guidance)
+        settings.addWidget(self.configuration_help)
         self.info = label()
         settings.addWidget(Disclosure("当前工作区与会话详情", self.info))
         self.task_button = self.nav_buttons["schedules"]

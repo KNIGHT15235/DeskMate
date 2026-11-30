@@ -36,13 +36,15 @@ def application_icon():
 
 class DesktopApplication(QObject):
     def __init__(self, app, controller, options, *, tray_probe=None, tray_factory=None,
-                 quit_callback=None, shutdown_warning_seconds=15):
+                 quit_callback=None, shutdown_warning_seconds=15, preferences=None):
         super().__init__(app)
         self.app, self.controller = app, controller
         self.tray_probe = tray_probe or QSystemTrayIcon.isSystemTrayAvailable
         self.tray_factory = tray_factory or QSystemTrayIcon
         self.quit_callback = quit_callback or app.quit
         self.shutdown_warning_seconds = shutdown_warning_seconds
+        self.preferences = preferences
+        self._remembered_workspace = None
         self.window = None
         self.timer = None
         self.tray = None
@@ -206,6 +208,13 @@ class DesktopApplication(QObject):
         snapshot = self.controller.snapshot()
         pending = snapshot["pending"]
         workspace = snapshot["workspace"]
+        if (self.preferences is not None and workspace and not snapshot["demo"]
+                and snapshot["state"] == "idle" and workspace != self._remembered_workspace):
+            self._remembered_workspace = workspace
+            try:
+                self.preferences.remember(workspace)
+            except (OSError, ValueError, RuntimeError):
+                self.window.feedback.setText("最近工作区未能保存；当前工作区仍可继续使用。")
         if workspace != self._alert_workspace:
             self._alert_workspace = workspace
             self._alert_request = self._alert_seen = None
@@ -277,14 +286,14 @@ class DesktopApplication(QObject):
         self.deleteLater()
 
 
-def launch(options, *, controller_factory=None):
+def launch(options, *, controller_factory=None, preferences=None):
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("DeskMate")
     controller = (controller_factory or DesktopController)(options)
     lifecycle = None
     previous = {}
     try:
-        lifecycle = DesktopApplication(app, controller, options)
+        lifecycle = DesktopApplication(app, controller, options, preferences=preferences)
         for sig in (signal.SIGINT, signal.SIGTERM):
             original = signal.getsignal(sig)
             signal.signal(sig, lambda *_: lifecycle.request_exit())

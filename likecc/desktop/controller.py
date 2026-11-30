@@ -311,7 +311,9 @@ class DesktopController:
                       session_id=self._service.session.session_id, materials=self._materials(),
                       **self._schedule_values())
         except Exception as exc:
-            detail = "配置结构或 YAML 格式无效（不展示可能含凭据的原始配置片段）" if isinstance(exc, ConfigError) else str(exc)
+            detail = ("Provider 配置缺失或无效。请在所选工作区 .likecc/config.yaml 或用户目录 "
+                      "~/.likecc/config.yaml 配置模型；设置页有配置示例，也可使用离线演示。"
+                      "（不展示可能含凭据的原始配置片段）") if isinstance(exc, ConfigError) else str(exc)
             if released:
                 try:
                     await self._release()
