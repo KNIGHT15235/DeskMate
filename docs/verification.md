@@ -1,6 +1,52 @@
 # 验证说明
 
-本页按阶段保留 LikeCC 0.2.0 和 DeskMate 各轮实际结果。各阶段的“待确认”代表当时状态；最新 R8-B.3 提交前安装复验见首节，R8-B/B.1/B.2 及更早数字均为历史证据，不计作本次重跑。剩余人工项继续按用户要求暂缓。
+本页按阶段保留 LikeCC 0.2.0 和 DeskMate 各轮实际结果。各阶段的“待确认”代表当时状态；最新最终 Setup 生命周期复验见首节，R8-B/B.1/B.2 及更早数字均为历史证据，不计作本次重跑。剩余人工项继续按用户要求暂缓。
+
+## 最终 Setup 生命周期复验（2026-11-30）
+
+固定业务源码提交为 `4fb7da4391dccee12c2dc31698a2cd6536f08c6f`。安装复验阶段没有修改生产代码、测试、构建脚本或 Git 提交，当时按用户要求将验收文档保留为未暂存修改。本次收尾仅将三份最终验收文档作为独立提交归档，不 amend 原 R8-B 提交。最终二进制在上述干净源码提交上构建，安装后的 `build-info.json` 在首次安装和重装时均核实 `source_revision=4fb7da4391dccee12c2dc31698a2cd6536f08c6f`、`source_dirty=false`。新的文档提交 SHA 只标识验收文档版本，不是现有 EXE/Setup 的构建源码 SHA；本次不修改或重建产物，也不重新生成安装包 SHA256。
+
+实际验收对象为 `dist/DeskMate-Setup-0.8.0-preview.1.exe`，**46,330,485 字节**，SHA256 **`1f587fa43a4c5999214c5e8ac413cd602727e1a685b416088b135babafc09a21`**，Authenticode **NotSigned**。EXE 为 12,636,856 字节，SHA256 `0127ef692e140fa3ce0ad5244c3df81395c121987c182404e6787c2e5818f532`；完整 bundle 为 **410 文件 / 138,894,743 字节**。EXE 仍需旁边的 `_internal`。此前重建曾因所选 Conda 解释器 DLL 搜索路径未就绪而遗漏原生库，该产物在独立运行探针失败后弃用；仅调整构建进程 PATH 后重新构建，7 个原生 DLL 与所选解释器逐项匹配，offscreen/windows 启动及恢复通过。源代码、依赖版本、系统 PATH 均未修改；失败日志和纠正后的构建命令保留于本地交付清单。
+
+本次在 **Windows 10 22H2 / 19045** 主机专用目录执行。用户确认具体目录、AppId、注册表和快捷方式范围后才开始。执行前复查当前用户及机器没有 DeskMate 安装登记、同名快捷方式、默认程序/偏好目录或测试目录冲突。此环境不是干净虚拟机或独立 Windows 账户。
+
+- 程序目录：`C:\Users\28436\AppData\Local\DeskMate-Install-Probe\R8B3-20261130-final\程序 with spaces`。
+- 虚构工作区：`C:\Users\28436\AppData\Local\DeskMate-Install-Probe\R8B3-20261130-final\data\probe 工作区\workspace`；测试偏好和日志同在该根的 `data` 内，使用隔离 HOME/AppData/TEMP 与仅 Windows 系统目录的 PATH。
+- AppId：`{1D63E7C6-2AF9-4A78-B3C7-8D6AFD7B07F0}`；登记为 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{1D63E7C6-2AF9-4A78-B3C7-8D6AFD7B07F0}_is1`。
+- 开始菜单：`C:\Users\28436\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\DeskMate`；桌面快捷方式：`D:\Desktop\DeskMate.lnk`。
+- 卸载仅由本次登记的 `unins000.exe` 执行，核对移除程序文件、卸载器、两处快捷方式和安装登记；保留全部测试数据及安装目录内人工加入的虚构 `user-kept-note.txt`，没有删除真实用户文件。
+
+| 本次操作 | 实际结果 |
+| --- | --- |
+| 首次安装 | 退出 0；日志明确非管理员、HKEY_CURRENT_USER、64 位模式；410 个程序文件 SHA256 匹配 bundle，快捷方式正确，无安装后自动启动 |
+| 安装版启动 | 从安装位置启动，原生 windows 插件；默认工作区选择、缺 Provider 提示、正常离线演示、资源、五页、权限/成果及关闭检查通过；无 Conda/Python PATH、无源码运行依赖 |
+| 虚构数据创建 | 1 个任务、1 条记忆、3 条通知、会话与 Markdown 成果；配置只有 providers: []，不含真实凭据；记录 ID、文件大小和 SHA256 |
+| 同版本重装 | 退出 0；重装完成且启动应用前，15/15 数据文件哈希相同，无增删改 |
+| 重装后恢复 | 新进程读取原任务/记忆/通知/会话 ID，任务仍为 1 个；预期原有状态保持，关闭后共有 18 个证据/数据文件 |
+| 卸载 | 退出 0；程序及安装器管理项目移除，后台进程为 0；卸载前后 18/18 文件哈希一致，无增删改 |
+| SQLite | schedules.sqlite3、memories.sqlite3、scheduler-lock.sqlite3 的 PRAGMA integrity_check 均为 ok；任务 1、记忆 1、通知 3 |
+| 真实升级 | 待验证：此次是 0.8.0-preview.1 同版本重装，没有伪造第二个版本 |
+
+关键保留文件如下；路径相对 `data`，这些文件从首次创建、重装到卸载后均未改变。全部 18 项明细另存 JSON。
+
+| 内容及相对路径 | 字节数 | SHA256 |
+| --- | ---: | --- |
+| 任务及通知数据库：`probe 工作区/workspace/.likecc/schedules.sqlite3` | 61,440 | `2e7d3c92cc2e5777312c82b28951c42b9ef9dd4c75589b14304560566bb5e256` |
+| 记忆数据库：`probe 工作区/workspace/.likecc/memories.sqlite3` | 36,864 | `c70ea9880dbecf70cd170107e7fa21161d24a4daadd04e90025406a453613b8a` |
+| 会话：`probe 工作区/workspace/.likecc/sessions/session_20261130_213115_vwz7.jsonl` | 7,876 | `4292f88944e39b4ca70951118203cbaa8eed6db7a21cdda3f883a04d4166345a` |
+| Markdown 成果：`probe 工作区/workspace/outputs/bundle.md` | 122 | `6b3b13e9ae8fb0ea5c7e9e7b038f4cf0f9a97ed18aced06b37b11743abe9e9a5` |
+| 虚构 Provider 配置：`probe 工作区/workspace/.likecc/config.yaml` | 70 | `6cbcd99f877feff9322a029c7f801a5a367ca3e844e978d03130ddf86893d5c9` |
+| 测试应用偏好：`profile/local/DeskMate/preferences.json` | 155 | `80d8ca82a8b6cb1f564e8785e7da714938127865857113f1c28bc6a8d5035317` |
+
+原任务 ID `2c6c188057cf4d038e3d03a2bdc7f851`、记忆 ID `0dd11f0cd5fd4a7fb1af72d4e4d48cab`、通知 ID `7c6447aa4e5e4da58f3da0e5f1dc895f`、会话 `session_20261130_213115_vwz7` 已核对保留。数据均为本轮虚构测试资料。
+
+完整记录位于 `.r1-verification/r8b3/final-lifecycle/`：`first-install/reinstall/uninstall.log` 记录实际安装命令与退出状态；对应 JSON 记录系统项目和构建身份；`installed-create/after-reinstall/installed-reopen/before-uninstall/after-uninstall.json` 记录逐文件 SHA256、SQLite 完整性和 ID。安装前确认与安装后主机核验分别为 `final-host-preflight-confirmation.json`、`final-host-cleanup.json`。测试数据按约定保留。
+
+历史哈希与结果分开归档：B.1 的 `60918936e60a12c60890442194b777cdf3e92a8a3f70dd2f4bd6bb7c543cd010`、B.3 提交前的 `a45049e6ca719183f103b0bf4f49ed3f0681aac85005ff3f4281d1bd894b27cc`、本节最终 `1f587fa4…` 各有自己的安装证据，不能互相替代。最终 EXE/ZIP/Setup 哈希和两轮生命周期汇总见被忽略的 `dist/DeskMate-0.8.0-preview.1-delivery.json`、`.md`。
+
+本轮只重新执行最终安装专项，没有重复源码全量回归。当天 R8-B.3 已实际完成 Windows **1040 passed / 6 skipped、SubAgent 90/90**；WSL 本轮因 **HCS_E_HYPERV_NOT_INSTALLED** 未执行。B.2 的 WSL **1046 passed / SubAgent 90/90** 是历史记录，227 个 Python 文件仍匹配固定源码，不能宣称 WSL 本轮重新通过。
+
+结论：具备 **本地、未签名预览候选**交付条件；不是正式稳定版。Windows 11/干净虚拟机、跨版本升级、人工桌面/托盘/原生通知、缩放/多屏、真实 Provider 记忆、R5 真实拒绝写入、R4 实网取消/重定向、第三方许可证再分发、未签名分发限制及 WSL 环境恢复后重跑继续待验收。安装复验阶段没有调用计费 Provider，也没有提交/推送、创建 Release 或上传二进制；本次仅正常提交和推送上述验收文档，不创建 Release 或上传二进制。
 
 ## R8-B.3 提交前安装复验与版本固定边界（2026-11-30）
 

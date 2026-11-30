@@ -1,6 +1,6 @@
 # DeskMate 预览发布前清单
 
-对象：`0.8.0-preview.1`，Python 内部包 `likecc 0.2.0`。本轮只在独立仓库固定预览源码；R8-B.3 已授权正常提交/推送，禁止创建正式 Release 或自动上传安装程序。固定提交之后的构建身份和最终 Setup 复验结果另存忽略的本地交付清单，不通过后续文档提交改变源码 SHA。以下未勾选项没有通过记录，用户此前决定暂缓的人工项目继续保留。
+对象：`0.8.0-preview.1`，Python 内部包 `likecc 0.2.0`。本轮只在独立仓库固定预览源码；R8-B.3 已授权正常提交/推送，禁止创建正式 Release 或自动上传安装程序。固定提交之后的构建身份和最终 Setup 复验结果另存忽略的本地交付清单。本次只将三份最终验收文档独立提交；新的文档提交 SHA 不替代安装包的 source_revision，现有产物及其 SHA256 不变。以下未勾选项没有通过记录，用户此前决定暂缓的人工项目继续保留。
 
 ## 工程门槛
 
@@ -15,11 +15,12 @@
 - [x] R8-B.1 Windows/WSL 相关回归各 22 通过；包含新增数据证据工具的两项测试。
 - [x] R8-B.2 最终全量 Windows 1040 passed/6 skipped、WSL 1046 passed，SubAgent 各 90/90；首轮 Windows 子进程超时及三次定向通过另留记录。
 - [x] R8-B.2 Provider 引导 P1 修复、源码自审及完整工作区源码审查包准备；Git 未暂存或提交。
-- [x] 最终 EXE/ZIP 内容审计、SHA256、offscreen 与原生 windows 插件专项归档；ZIP 413 个文件逐一匹配 bundle。
+- [x] B.2 历史 EXE/ZIP 为 413 文件；固定提交的最终 EXE/ZIP 为 410 文件，内容审计、CRC/逐文件 SHA256、offscreen/windows 创建和恢复检查通过，两个对象分别留档。
 - [x] 用户完成源码审查包复审；269 个文件与审查清单匹配，用户确认旧预览产物未对外分发。
 - [x] B.3 复验 B.2 的 `a45049e6…` Setup：安装/重装/卸载、15/18 文件哈希保留及 SQLite 完整性通过。
 - [x] B.3 真实 Windows 用户上下文全量 1040 passed/6 skipped、SubAgent 90/90；两份环境失败原样保留。WSL 本次因 HCS_E_HYPERV_NOT_INSTALLED 未启动；B.2 历史 1046/90 证据对应的 227 个 Python 文件仍匹配，待恢复环境重跑。
-- [ ] 固定提交后的 EXE/ZIP/Setup、source_revision/source_dirty 及最终 Setup 生命周期：以匹配本次交付哈希的本地 delivery 清单确认，不能沿用提交前结论。
+- [x] 固定提交 `4fb7da4391dccee12c2dc31698a2cd6536f08c6f` 的最终 Setup（`1f587fa43a4c5999214c5e8ac413cd602727e1a685b416088b135babafc09a21`）独立复验通过：首次安装/重装各 410 文件匹配，构建身份相同且 source_dirty=false；安装版启动/恢复、15/18 文件数据保留、三个 SQLite 完整性及卸载清理均通过。
+- [x] 最终 EXE/ZIP/Setup 和独立生命周期证据写入本地 delivery 清单；三份最终验收文档独立归档，保留原 R8-B 提交及二进制构建身份。
 
 ## Windows 人工与真实环境验收
 
@@ -33,6 +34,12 @@
 - [ ] 实网 HTTP 取消和重定向。
 - [ ] 未签名 EXE/Setup 在目标系统上的提示、SmartScreen 和分发限制；正式签名方案单独确认。
 - [ ] Qt/PySide、Python、模型 SDK 与原生依赖的许可证及再分发材料复核。
+
+## 最终固定提交的安装结果（2026-11-30）
+
+最终 Setup 的安装、重装与卸载已经用户明确授权并实际完成。测试根为 `%LOCALAPPDATA%\DeskMate-Install-Probe\R8B3-20261130-final`，HKCU AppId、开始菜单和桌面快捷方式均已清理；所有测试数据保留。完整路径、SHA256、SQLite 和各阶段结果见 [交付记录](deskmate-release.md) 与 [验证说明](verification.md) 首节，原始报告为 `.r1-verification/r8b3/final-lifecycle/`。
+
+这是主机专用目录中的原生 Windows 自动化检查，不替代上节人工/真实环境门槛。跨版本升级仍未验证；WSL 本轮因虚拟化环境错误未执行。安装复验完成时，三份文档曾按要求仅保留本地；本次经用户授权单独提交并正常推送。安装包对应的固定业务源码 SHA 仍为 `4fb7da4391dccee12c2dc31698a2cd6536f08c6f`，已有二进制不重建、不修改，也不重新生成其校验值。
 
 ## 安装、重复安装、升级与卸载
 
