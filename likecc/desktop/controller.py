@@ -24,7 +24,9 @@ from likecc.extensions import ExtensionOptions, RuntimeExtensions
 from likecc.permissions import PermissionMode
 from likecc.runtime import Runtime
 from likecc.service import SessionService
-from likecc.scheduling import ScheduleStore, TaskSpec, ExecutionScope, parse_schedule, utc_now, stamp
+from likecc.scheduling import (
+    ITERATION_LIMIT_REASON, ExecutionScope, ScheduleStore, TaskSpec, parse_schedule, stamp, utc_now,
+)
 
 MAX_ROWS = 200
 MAX_TEXT = 12000
@@ -768,17 +770,22 @@ class DesktopController:
 
     async def _finish_scheduled(self, run):
         self._save_evidence()
-        summary = self._scheduled_affairs.summary()
         uncertain_write = any(intent["status"] == "write_unverified"
             for intent in self._scheduled_affairs.write_intents.values())
-        status = "interrupted" if self._closing or uncertain_write else run.status
-        outputs = summary["artifacts"]
-        reason = ("应用退出中断，请核对已有成果再明确重试。" if self._closing else
-            "运行结束；" + ("成果状态见回读证据。" if outputs else "没有已写入的成果。"))
-        if status == "failed":
-            reason = f"运行失败：{run.error or '请查看本次会话诊断'}。"
+        status = run.status
         if uncertain_write:
+            status = "interrupted"
             reason = "写入可能已部分或全部发生，结果尚未核实；请核对会话、成果和磁盘后明确重试。"
+        elif self._closing:
+            status = "interrupted"
+            reason = "应用退出中断，请核对已有成果再明确重试。"
+        elif status == "limit":
+            status = "failed"
+            reason = ITERATION_LIMIT_REASON
+        elif status == "failed":
+            reason = f"运行失败：{run.error or '请查看本次会话诊断'}。"
+        else:
+            reason = "运行结束；" + ("成果状态见回读证据。" if self._scheduled_affairs.artifacts else "没有已写入的成果。")
         if self._evidence_errors:
             reason += "存在工具拒绝或失败，详见本次证据。"
         self._store.update(self._execution_id, status=status, ended_at=stamp(self._clock()), reason=reason)

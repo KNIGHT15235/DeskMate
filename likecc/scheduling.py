@@ -21,6 +21,7 @@ from likecc.tools.fetch_web_page import explicit_urls, web_url
 
 UTC = timezone.utc
 ACTIVE = ("queued", "awaiting_model", "running", "waiting")
+ITERATION_LIMIT_REASON = "Agent 已达到本次任务的执行轮数上限。"
 LABELS = {"queued": "排队", "awaiting_model": "待确认模型调用", "running": "执行中",
     "waiting": "待确认", "pending": "待处理", "completed": "运行结束",
     "done": "已完成提醒", "cancelled": "已取消", "failed": "失败",
@@ -233,6 +234,9 @@ class ScheduleStore:
             self.db.execute("""UPDATE executions SET status='interrupted', ended_at=?,
                 reason=reason || '；上次进程退出/中断。请查看会话、成果和磁盘后明确重试，系统不自动重放。'
                 WHERE status IN ('queued','awaiting_model','running','waiting')""", (stamp(self.clock()),))
+            # Before the notification ledger, an Agent limit could be committed verbatim.
+            self.db.execute("""UPDATE executions SET status='failed', reason=? || reason
+                WHERE status='limit'""", (ITERATION_LIMIT_REASON,))
             # Older versions called every write error write_failed, even after
             # truncating the file. Preserve their evidence and require review.
             rows = self.db.execute("""SELECT id, evidence FROM executions

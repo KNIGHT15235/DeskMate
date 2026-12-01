@@ -206,7 +206,8 @@ def test_queued_cycle_rechecks_unknown_previous_result_when_claimed(tmp_path):
 
 
 @pytest.mark.parametrize("intent", ["write_failed", "write_unverified", "written"])
-def test_legacy_write_errors_require_review_without_erasing_history(tmp_path, intent):
+@pytest.mark.parametrize("legacy_status", ["completed", "limit"])
+def test_legacy_outcomes_preserve_history_and_require_review_for_unknown_writes(tmp_path, intent, legacy_status):
     clock = Clock()
     store = ScheduleStore(tmp_path, clock=clock)
     spec = replace(reminder(clock, repeat="weekly"), kind="execute", outputs=["out.md"], model_policy="allow")
@@ -216,13 +217,21 @@ def test_legacy_write_errors_require_review_without_erasing_history(tmp_path, in
     old, = store.executions()
     evidence = {"artifacts": [], "write_intents": {"out.md": {"status": intent, "digest": "old-digest"}}}
     ended = clock().isoformat()
-    store.update(old["id"], status="completed", ended_at=ended, evidence=evidence,
+    store.update(old["id"], ended_at=ended, evidence=evidence, reason="原执行记录。",
                  session_id="old-session", run_id="old-run")
+    # Pre-notification versions committed the Agent status directly.
+    store.db.execute("UPDATE executions SET status=? WHERE id=?", (legacy_status, old["id"]))
     store.close()
     reopened = ScheduleStore(tmp_path, clock=clock)
     try:
         row = reopened.execution(old["id"])
-        assert row["status"] == ("completed" if intent == "written" else "interrupted")
+        expected = "failed" if legacy_status == "limit" else "completed"
+        assert row["status"] == (expected if intent == "written" else "interrupted")
+        assert "原执行记录。" in row["reason"]
+        if legacy_status == "limit":
+            assert "执行轮数上限" in row["reason"]
+        notice, = [n for n in reopened.notifications.rows() if n["valid"] and n["execution_id"] == old["id"]]
+        assert notice["kind"] == row["status"]
         assert row["due_at"] == old["due_at"] and row["snapshot"] == old["snapshot"]
         assert row["evidence"] == evidence and row["ended_at"] == ended
         assert row["session_id"] == "old-session" and row["run_id"] == "old-run"

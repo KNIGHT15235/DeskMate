@@ -1,10 +1,12 @@
 """R5 acceptance through the real controller/service/Agent, clock and SQLite."""
 import asyncio
 from dataclasses import asdict, replace
+from functools import partial
 from pathlib import Path
 
 import pytest
 
+from likecc.agent import Agent
 from likecc.client import LLMClient
 from likecc.config import AppConfig, ProviderConfig
 from likecc.desktop.controller import DesktopController, DesktopOptions
@@ -191,6 +193,47 @@ def test_close_during_scheduled_permission_recovers_without_model_replay(desktop
     assert not command(reopened, "schedule_retry", execution_id=row["id"])["accepted"]
     assert command(reopened, "schedule_retry", execution_id=row["id"], reviewed_execution_id=row["id"])["accepted"]
     assert len(reopened.snapshot()["executions"]) == 2
+
+
+@pytest.mark.parametrize("partial_write", [False, True])
+def test_scheduled_agent_iteration_limit(desktop, monkeypatch, partial_write):
+    make, clock, clients, behavior = desktop
+    c = make()
+    foreground = c.snapshot()["session_id"]
+    monkeypatch.setattr("likecc.runtime.Agent", partial(Agent, max_iterations=3))
+    if partial_write:
+        def write_part(self, path, content):
+            path.write_text(content[:3], encoding="utf-8")
+            raise OSError("injected partial write")
+
+        monkeypatch.setattr("likecc.tools.write_file.WriteFile._write_text", write_part)
+    arrange(c, execute_spec(clock, model_policy="allow"))
+    clock.advance(hours=2)
+    assert command(c, "schedule_scan")["accepted"]
+    assert reply(c, {"note": "continue"})["accepted"]
+    wait(c, lambda s: s["pending"] and s["pending"][0]["kind"] == "PermissionRequest")
+    assert reply(c, "allow")["accepted"]
+
+    state = wait(c, lambda s: s["state"] in {"error", "idle"})
+    assert not state["scheduler_error"]
+    assert state["state"] == "idle" and state["session_id"] == foreground
+    row, = state["executions"]
+    assert row["ended_at"] and row["run_id"] and row["session_id"] != foreground
+    assert clients[-1].tools == ["ReadFile", "AskUserQuestion", "WriteFile"]
+    assert row["status"] == ("interrupted" if partial_write else "failed")
+    assert ("核对" if partial_write else "上限") in row["reason"]
+    artifact_status = "write_unverified" if partial_write else "written"
+    output = "outputs/weekly-summary.md"
+    assert row["evidence"]["artifacts"] == [{"path": output, "status": artifact_status}]
+    assert row["evidence"]["write_intents"][output]["status"] == artifact_status
+    notice, = [n for n in state["notifications"] if n["execution_id"] == row["id"] and n["valid"]]
+    assert notice["kind"] == row["status"] and row["reason"] in notice["body"]
+
+    behavior["mode"] = "text_only"
+    clock.advance(days=7)
+    assert command(c, "schedule_scan")["accepted"]
+    next_status = "blocked_review" if partial_write else "completed"
+    wait(c, lambda s: {r["status"] for r in s["executions"]} == {row["status"], next_status})
 
 
 def test_cancel_during_scheduled_initialization_never_calls_model(desktop, monkeypatch):
